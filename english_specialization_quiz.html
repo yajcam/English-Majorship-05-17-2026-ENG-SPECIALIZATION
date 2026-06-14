@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Specialization Quiz</title>
+<style>
+  :root{
+    --bg: #f6f1e7;
+    --card: #ffffff;
+    --text: #3a3530;
+    --text-light: #8a8178;
+    --border: #ece4d4;
+    --accent: #2f5d62;
+    --accent-light: #e3ece9;
+    --badge: #d98a6a;
+    --correct: #4f8a5b;
+    --correct-bg: #e7f3e8;
+    --incorrect: #c0584f;
+    --incorrect-bg: #fbe9e7;
+    --shadow: 0 4px 16px rgba(58, 53, 48, 0.06);
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Verdana, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding-bottom: 60px;
+  }
+
+  header{
+    text-align: center;
+    padding: 40px 20px 24px;
+  }
+
+  header h1{
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 2.1em;
+    margin: 0 0 8px;
+    color: var(--accent);
+    letter-spacing: 0.5px;
+  }
+
+  header p{
+    margin: 0;
+    color: var(--text-light);
+    font-size: 0.95em;
+  }
+
+  .hint{
+    text-align: center;
+    font-size: 0.85em;
+    color: var(--text-light);
+    margin: 6px 0 0;
+  }
+
+  .score-bar{
+    max-width: 700px;
+    margin: 20px auto 0;
+    padding: 14px 20px;
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 12px;
+    z-index: 10;
+  }
+
+  .score-text{
+    font-weight: bold;
+    color: var(--accent);
+    white-space: nowrap;
+    font-size: 0.95em;
+  }
+
+  .progress-track{
+    flex: 1;
+    height: 10px;
+    background: var(--accent-light);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .progress-fill{
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 6px;
+    transition: width 0.3s ease;
+  }
+
+  main{
+    max-width: 700px;
+    margin: 24px auto;
+    padding: 0 20px;
+  }
+
+  .question-card{
+    background: var(--card);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 22px 24px;
+    margin-bottom: 18px;
+    border-left: 5px solid var(--border);
+    transition: border-color 0.3s ease;
+  }
+
+  .question-card.answered-correct{
+    border-left-color: var(--correct);
+  }
+
+  .question-card.answered-incorrect{
+    border-left-color: var(--incorrect);
+  }
+
+  .q-number{
+    display: inline-block;
+    font-size: 0.75em;
+    font-weight: bold;
+    color: var(--badge);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  .q-text{
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.08em;
+    margin: 0 0 14px;
+    color: var(--text);
+  }
+
+  .options{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .option{
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .option:hover{
+    background: var(--accent-light);
+    border-color: var(--accent);
+  }
+
+  .opt-letter{
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-weight: bold;
+    font-size: 0.85em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .opt-text{
+    flex: 1;
+    font-size: 0.96em;
+  }
+
+  /* Locked state - prevents further interaction */
+  .question-card.locked .option{
+    cursor: default;
+  }
+
+  .question-card.locked .option:hover{
+    background: inherit;
+    border-color: var(--border);
+  }
+
+  .option.correct-answer{
+    background: var(--correct-bg);
+    border-color: var(--correct);
+  }
+
+  .option.correct-answer:hover{
+    background: var(--correct-bg);
+    border-color: var(--correct);
+  }
+
+  .option.correct-answer .opt-letter{
+    background: var(--correct);
+    color: #fff;
+  }
+
+  .option.wrong-answer{
+    background: var(--incorrect-bg);
+    border-color: var(--incorrect);
+  }
+
+  .option.wrong-answer:hover{
+    background: var(--incorrect-bg);
+    border-color: var(--incorrect);
+  }
+
+  .option.wrong-answer .opt-letter{
+    background: var(--incorrect);
+    color: #fff;
+  }
+
+  .explanation{
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 0.92em;
+    animation: fadeIn 0.35s ease;
+  }
+
+  .explanation.correct{
+    background: var(--correct-bg);
+    color: #2f5e3a;
+  }
+
+  .explanation.incorrect{
+    background: var(--incorrect-bg);
+    color: #7a342d;
+  }
+
+  .explanation .exp-title{
+    font-weight: bold;
+    margin: 0 0 4px;
+  }
+
+  .explanation .exp-text{
+    margin: 0;
+  }
+
+  @keyframes fadeIn{
+    from{ opacity: 0; transform: translateY(-6px); }
+    to{ opacity: 1; transform: translateY(0); }
+  }
+
+  footer{
+    max-width: 700px;
+    margin: 30px auto;
+    padding: 0 20px;
+    text-align: center;
+  }
+
+  .restart-btn{
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 30px;
+    font-size: 0.95em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+  }
+
+  .restart-btn:hover{
+    opacity: 0.85;
+  }
+
+  .footer-note{
+    color: var(--text-light);
+    font-size: 0.85em;
+    margin-top: 30px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>English Specialization Quiz</h1>
+  <p>Phonology &middot; Morphology &middot; Syntax &middot; Semantics &middot; Pragmatics</p>
+  <p class="hint">Double-click (or double-tap) an option to answer each question.</p>
+</header>
+
+<div class="score-bar">
+  <div class="score-text">Score: <span id="score">0</span> / <span id="total">0</span></div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+</div>
+
+<main id="quizContainer">
+  <!-- Questions are inserted here by JavaScript -->
+</main>
+
+<footer>
+  <button class="restart-btn" id="restartBtn">Restart Quiz</button>
+  <p class="footer-note">Good luck on your English Specialization review!</p>
+</footer>
+
+<script>
+  // ---------- Quiz Data ----------
+  const quizData = [
+  {
+    "q": "Which statement best describes a phoneme?",
+    "options": [
+      "It is the smallest unit of sound able to change a word’s meaning.",
+      "It is the written symbol used to represent a sound.",
+      "It is the physical sound actually produced during speech.",
+      "It is the blending of two or more sounds in a word."
+    ],
+    "correct": 0,
+    "explanation": "A phoneme is the smallest unit of sound in a language that can change the meaning of a word — swapping /p/ for /b/ turns “pat” into “bat.”"
+  },
+  {
+    "q": "The following are initial minimal pairs, EXCEPT:",
+    "options": [
+      "bat – mat",
+      "tat – rat",
+      "sit – seat",
+      "fan – pan"
+    ],
+    "correct": 2,
+    "explanation": "A minimal pair differs by only one sound in the same position. “Sit” and “seat” differ in their vowel sound, not their initial consonant, so it isn’t an initial minimal pair like the others."
+  },
+  {
+    "q": "Which of the following shows the correct division of onset and rime?",
+    "options": [
+      "mat: /ma/ – onset; /t/ – rime",
+      "bun: /b/ – rime; /un/ – onset",
+      "log: /l/ – rime; /og/ – onset",
+      "frog: /fr/ – onset; /og/ – rime"
+    ],
+    "correct": 3,
+    "explanation": "The onset is the consonant(s) before the vowel in a syllable, and the rime is the vowel plus everything after it. In “frog,” /fr/ is the onset and /og/ is the rime."
+  },
+  {
+    "q": "Which word has a digraph?",
+    "options": [
+      "steal",
+      "thief",
+      "flood",
+      "fraud"
+    ],
+    "correct": 1,
+    "explanation": "A digraph is a pair of letters that represents a single sound. In “thief,” the letters “th” together represent the sound /θ/."
+  },
+  {
+    "q": "Which of these words has a glottal stop?",
+    "options": [
+      "bread",
+      "win",
+      "flight",
+      "tray"
+    ],
+    "correct": 2,
+    "explanation": "In many varieties of English, a word-final /t/ — as in “flight” — is often replaced with a glottal stop [ʔ], produced by briefly closing the vocal folds."
+  },
+  {
+    "q": "Which is a voiced labiodental fricative?",
+    "options": [
+      "/k/",
+      "/f/",
+      "/v/",
+      "/w/"
+    ],
+    "correct": 2,
+    "explanation": "The sound /v/ is voiced (the vocal cords vibrate) and labiodental (made with the lower lip against the upper teeth), making it the voiced counterpart of /f/."
+  },
+  {
+    "q": "Which pair best shows allophones of the same phoneme?",
+    "options": [
+      "/b/ in “bat” and /v/ in “vat”",
+      "/k/ in “cat” and /g/ in “gap”",
+      "/s/ in “sip” and /z/ in “zip”",
+      "/pʰ/ in “pin” and /p/ in “spin”"
+    ],
+    "correct": 3,
+    "explanation": "Allophones are different pronunciations of the same phoneme that don’t change meaning. The aspirated [pʰ] in “pin” and the unaspirated [p] in “spin” are both realizations of the phoneme /p/."
+  },
+  {
+    "q": "Which situation illustrates assimilation as a morphophonemic process?",
+    "options": [
+      "confidence → comfidence",
+      "sandwich → sanwich",
+      "waps → wasp",
+      "photograph → photo"
+    ],
+    "correct": 0,
+    "explanation": "Assimilation happens when a sound changes to become more like a neighboring sound. In “confidence,” the /n/ shifts toward /m/ under the influence of the following labial sound."
+  },
+  {
+    "q": "What is the smallest unit of meaning in a word?",
+    "options": [
+      "Phoneme",
+      "Morpheme",
+      "Grapheme",
+      "Lexeme"
+    ],
+    "correct": 1,
+    "explanation": "A morpheme is the smallest meaningful unit of language — it cannot be broken down further without losing its meaning."
+  },
+  {
+    "q": "In the word “butterflies,” which is the free morpheme?",
+    "options": [
+      "butter",
+      "fly",
+      "butterfly",
+      "-ies"
+    ],
+    "correct": 2,
+    "explanation": "A free morpheme can stand alone as a word with its own meaning. “Butterfly” is the free root, while “-ies” is a bound morpheme marking plurality."
+  },
+  {
+    "q": "Which best describes a bound morpheme?",
+    "options": [
+      "It can stand alone as a word.",
+      "It carries no meaning.",
+      "It is the same as a lexeme.",
+      "It must be attached to a lexeme."
+    ],
+    "correct": 3,
+    "explanation": "Bound morphemes — like prefixes and suffixes — have no independent existence; they must attach to a free morpheme (lexeme) to form a complete word."
+  },
+  {
+    "q": "How many morphemes are present in the word “educational”?",
+    "options": [
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "correct": 2,
+    "explanation": "“Educational” can be broken down into educ + ate + ion + al — four morphemes that together build the full word."
+  },
+  {
+    "q": "Which pair correctly shows a lexical and a grammatical morpheme?",
+    "options": [
+      "sing (grammatical), -ing (lexical)",
+      "dog (lexical), -s (grammatical)",
+      "but (lexical), joyful (grammatical)",
+      "author (grammatical), an (lexical)"
+    ],
+    "correct": 1,
+    "explanation": "“Dog” is a lexical morpheme because it carries the core content meaning, while “-s” is a grammatical (inflectional) morpheme that simply marks plurality."
+  },
+  {
+    "q": "Which word is a blend?",
+    "options": [
+      "sunflower",
+      "raincoat",
+      "blackboard",
+      "internet"
+    ],
+    "correct": 3,
+    "explanation": "A blend is created by merging parts of two existing words into a new one — “internet” blends elements of “international” and “network.”"
+  },
+  {
+    "q": "How does a blend differ from a compound?",
+    "options": [
+      "A blend and a compound are exactly the same.",
+      "A blend is made only from verbs, a compound only from nouns.",
+      "A blend drops parts of words, a compound keeps whole words.",
+      "A blend always sounds shorter, a compound always sounds longer."
+    ],
+    "correct": 2,
+    "explanation": "A blend combines and often shortens parts of two words into one (e.g., “smog” from smoke + fog), while a compound joins two whole words together (e.g., “blackboard”)."
+  },
+  {
+    "q": "Which shows clipping?",
+    "options": [
+      "exam from examination",
+      "write from writer",
+      "burgle from burglar",
+      "went from go"
+    ],
+    "correct": 0,
+    "explanation": "Clipping shortens a longer word while keeping its meaning and word class — “exam” is simply a shortened form of “examination.”"
+  },
+  {
+    "q": "The following are clipped words, EXCEPT:",
+    "options": [
+      "teach from teacher",
+      "lab from laboratory",
+      "plane from airplane",
+      "ad from advertisement"
+    ],
+    "correct": 0,
+    "explanation": "“Teacher” is formed by adding the suffix “-er” to the verb “teach,” so “teach” is the base word, not a clipped form of “teacher.” The others (lab, plane, ad) are genuine clippings of longer words."
+  },
+  {
+    "q": "Which word comes from a proper name?",
+    "options": [
+      "table",
+      "sandwich",
+      "paper",
+      "window"
+    ],
+    "correct": 1,
+    "explanation": "“Sandwich” is an eponym — it comes from the title of the Earl of Sandwich, a proper name that became a common noun."
+  },
+  {
+    "q": "Which best distinguishes an acronym from an initialism?",
+    "options": [
+      "An acronym uses only consonants, an initialism uses vowels.",
+      "An acronym is read as a word, an initialism is read as letters.",
+      "An acronym is shorter, an initialism is longer.",
+      "An acronym is informal, an initialism is formal."
+    ],
+    "correct": 1,
+    "explanation": "An acronym is pronounced as a single word (like “NASA”), while an initialism is pronounced letter by letter (like “FBI”)."
+  },
+  {
+    "q": "Which pair is correct?",
+    "options": [
+      "LOL – acronym; radar – initialism",
+      "TV – acronym; NASA – initialism",
+      "ATM – acronym; laser – initialism",
+      "NATO – acronym; UN – initialism"
+    ],
+    "correct": 3,
+    "explanation": "“NATO” is pronounced as a word (“nay-toh”), making it an acronym, while “UN” is spoken as separate letters (“U-N”), making it an initialism."
+  },
+  {
+    "q": "Which sentence shows coordination?",
+    "options": [
+      "The bread is tasty.",
+      "The boy eats bread.",
+      "The bright sun.",
+      "…sings and dances."
+    ],
+    "correct": 3,
+    "explanation": "Coordination links elements of equal grammatical weight using a conjunction such as “and.” “…sings and dances” joins two parallel verbs."
+  },
+  {
+    "q": "Which is an example of modification?",
+    "options": [
+      "Bread and butter.",
+      "The boy eats.",
+      "The bright sun.",
+      "The girl smiled."
+    ],
+    "correct": 2,
+    "explanation": "Modification involves a modifier that describes or limits a head word. In “the bright sun,” the adjective “bright” modifies the noun “sun.”"
+  },
+  {
+    "q": "Which shows complementation?",
+    "options": [
+      "Eats the food.",
+      "Tall and strong.",
+      "The loud music.",
+      "He became a teacher."
+    ],
+    "correct": 3,
+    "explanation": "Complementation occurs when a word or phrase is needed to complete the meaning of another element, often after a linking verb. In “He became a teacher,” “a teacher” completes the meaning of “became.”"
+  },
+  {
+    "q": "The following are true of the English language, EXCEPT:",
+    "options": [
+      "The verb phrase must contain a verb.",
+      "The object usually comes before the verb.",
+      "The arrangement of words is from left to right.",
+      "The noun phrase may not have a determiner."
+    ],
+    "correct": 1,
+    "explanation": "English is an SVO (Subject-Verb-Object) language, so the object normally comes AFTER the verb, not before it — making this statement false and therefore the exception."
+  },
+  {
+    "q": "Which best shows the difference between word meaning and speaker’s meaning?",
+    "options": [
+      "The dictionary defines “cool” as cold, but a teenager uses “cool” to mean impressive.",
+      "The dictionary defines “book” as pages bound together, and a student calls it a notebook.",
+      "The dictionary defines “table” as furniture, and a teacher calls it a chair.",
+      "The dictionary defines “red” as a color, and a painter calls it blue."
+    ],
+    "correct": 0,
+    "explanation": "Word meaning is the literal, dictionary definition, while speaker’s meaning is what the speaker intends in context. The dictionary defines “cool” as low temperature, but a teenager may use it to mean “impressive” — illustrating this contrast."
+  },
+  {
+    "q": "In semantics, the concern is about the ____ meaning.",
+    "options": [
+      "Implicative",
+      "Entailed",
+      "Denotative",
+      "Connotative"
+    ],
+    "correct": 2,
+    "explanation": "Semantics is concerned with the literal, dictionary-based (denotative) meaning of words, separate from the associations or implied meanings studied in pragmatics."
+  },
+  {
+    "q": "“She is both my sister and brother.” This statement is _____.",
+    "options": [
+      "Syntactically anomalous",
+      "Semantically correct",
+      "Semantically anomalous",
+      "Morally ambiguous"
+    ],
+    "correct": 2,
+    "explanation": "The sentence is grammatically well-formed, but it contradicts how the real world works — one person cannot literally be both someone’s sister and brother — so it is semantically anomalous."
+  },
+  {
+    "q": "Which pair shows homonymy?",
+    "options": [
+      "foot (human) – foot (mountain)",
+      "head (person) – head (organization)",
+      "bank (river side) – bank (financial institution)",
+      "mouth (human) – mouth (river)"
+    ],
+    "correct": 2,
+    "explanation": "Homonyms share spelling and/or pronunciation but have completely unrelated meanings. “Bank” (riverside) and “bank” (financial institution) have no meaningful connection, making them homonyms."
+  },
+  {
+    "q": "Which pair best illustrates polysemy?",
+    "options": [
+      "well (healthy) – well (water source)",
+      "bat (animal) – bat (used in sports)",
+      "mouth (human body) – mouth (river)",
+      "pen (animal enclosure) – pen (writing tool)"
+    ],
+    "correct": 0,
+    "explanation": "Polysemous words have multiple related meanings stemming from a shared concept. “Well” (healthy) and “well” (water source) both relate to the idea of “good condition” or “source,” showing this kind of relatedness — that’s polysemy."
+  },
+  {
+    "q": "Which relation is correct?",
+    "options": [
+      "dog is a hypernym of animal.",
+      "car is a hypernym of vehicle.",
+      "furniture is a hyponym of chair.",
+      "rose is a hyponym of flower."
+    ],
+    "correct": 3,
+    "explanation": "A hyponym is a more specific term within a broader category (its hypernym). “Rose” is a specific kind of “flower,” so “rose” is a hyponym of “flower.”"
+  },
+  {
+    "q": "Which example shows hypernymy?",
+    "options": [
+      "Tree to oak.",
+      "Table to furniture.",
+      "Cat to animal.",
+      "Rose to plant."
+    ],
+    "correct": 2,
+    "explanation": "A hypernym is the general category term that covers more specific words. “Animal” is the broad category, and “cat” is one of its hyponyms — this relationship is hypernymy."
+  },
+  {
+    "q": "Red, blue, and yellow are examples of ____.",
+    "options": [
+      "Hypernyms",
+      "Synonyms",
+      "Hyponyms",
+      "Coloranyms"
+    ],
+    "correct": 2,
+    "explanation": "“Red,” “blue,” and “yellow” are all specific kinds of “color,” so they are hyponyms of the broader term “color.”"
+  },
+  {
+    "q": "The following are gradable antonyms, EXCEPT:",
+    "options": [
+      "Above – below",
+      "Kind – rude",
+      "Generous – stingy",
+      "Safe – hostile"
+    ],
+    "correct": 0,
+    "explanation": "Gradable antonyms exist along a scale with degrees in between (kind/rude, generous/stingy, safe/hostile). “Above” and “below,” however, are non-gradable opposites — something is simply one or the other, with no in-between."
+  },
+  {
+    "q": "Why are “true” and “false” considered binary antonyms?",
+    "options": [
+      "If the statement is true, there is a middle ground for it being false.",
+      "If a sentence is true, it cannot be false; if it is false, it cannot be true.",
+      "If a sentence is true, then it is also false.",
+      "All of the above."
+    ],
+    "correct": 1,
+    "explanation": "“True” and “false” are binary (complementary) antonyms: if a statement is true it cannot also be false, and if it’s false it cannot also be true — there is no middle ground between the two."
+  },
+  {
+    "q": "Which reply violates the maxim of quantity?",
+    "options": [
+      "Q: “Where are you going this weekend?” A: “Out.”",
+      "Q: “Where are you going this weekend?” A: “I’ll visit my aunt in Cebu.”",
+      "Q: “Where are you going this weekend?” A: “I’ll travel with my parents.”",
+      "Q: “Where are you going this weekend?” A: “I’m heading to the beach with friends.”"
+    ],
+    "correct": 0,
+    "explanation": "The maxim of quantity asks speakers to give enough information to be informative. Replying “Out” to “Where are you going this weekend?” gives far too little information, violating this maxim."
+  },
+  {
+    "q": "Which response follows the maxim of relation?",
+    "options": [
+      "Q: “Do you like the movie?” A: “I studied for three hours.”",
+      "Q: “Do you like the movie?” A: “I think it’s already late.”",
+      "Q: “Do you like the movie?” A: “Yes, it was amazing.”",
+      "Q: “Do you like the movie?” A: “The popcorn was salty.”"
+    ],
+    "correct": 2,
+    "explanation": "The maxim of relation requires a response to be relevant to what was asked. Only “Yes, it was amazing” directly addresses the question “Do you like the movie?” — the other replies are off-topic."
+  },
+  {
+    "q": "Statement A: “I went to SM.” Statement B: “I went to the mall.” Based on the statements, which is true?",
+    "options": [
+      "Sentence A entails Sentence B.",
+      "Sentence B entails Sentence A.",
+      "Sentence A is homonymous with Sentence B.",
+      "Sentence A and Sentence B are implications."
+    ],
+    "correct": 0,
+    "explanation": "“SM” is a specific instance of “mall,” so if “I went to SM” is true, “I went to the mall” must also be true — meaning Sentence A entails Sentence B."
+  },
+  {
+    "q": "Which illustrates implicature instead of literal meaning?",
+    "options": [
+      "Saying “It’s dark here” to describe the night sky.",
+      "Saying “It’s dark here” to ask someone to switch on the light.",
+      "Saying “It’s dark here” while noting the absence of sunlight.",
+      "Saying “It’s dark here” while looking at a blackout report."
+    ],
+    "correct": 1,
+    "explanation": "Implicature is meaning that goes beyond the literal words. Saying “It’s dark here” to get someone to turn on the light implies an unstated request — that’s implicature, unlike the other options, which describe the literal situation."
+  },
+  {
+    "q": "“Could you please get that for me?” means requesting someone to do something for you. What one intends to mean is considered the ___.",
+    "options": [
+      "Locutionary Act",
+      "Illocutionary Act",
+      "Perlocutionary Act",
+      "Flouting Act"
+    ],
+    "correct": 1,
+    "explanation": "The illocutionary act is the speaker’s intended communicative function behind an utterance — here, “Could you get that for me?” functions as a request, regardless of its literal wording."
+  },
+  {
+    "q": "The intentional violation of maxims is called ____.",
+    "options": [
+      "Implicature",
+      "Entailment",
+      "Maxim",
+      "Flouting"
+    ],
+    "correct": 3,
+    "explanation": "Flouting is the deliberate, intentional breaking of a conversational maxim, often done to signal an additional, implied meaning to the listener."
+  }
+];
+
+  // ---------- State ----------
+  let score = 0;
+
+  const container = document.getElementById('quizContainer');
+  const scoreEl = document.getElementById('score');
+  const totalEl = document.getElementById('total');
+  const progressFill = document.getElementById('progressFill');
+
+  totalEl.textContent = quizData.length;
+
+  // ---------- Sound Effects (Web Audio API, no external files needed) ----------
+  let audioCtx = null;
+  function getAudioContext(){
+    if(!audioCtx){
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return audioCtx;
+  }
+
+  function playTone(freqStart, freqEnd, duration, type, volume){
+    const ctx = getAudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freqEnd, ctx.currentTime + duration);
+
+    gain.gain.setValueAtTime(volume, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  }
+
+  function playCorrectSound(){
+    // Pleasant rising two-note chime
+    playTone(523.25, 659.25, 0.18, 'sine', 0.25);   // C5 -> E5
+    setTimeout(() => playTone(659.25, 783.99, 0.22, 'sine', 0.25), 120); // E5 -> G5
+  }
+
+  function playIncorrectSound(){
+    // Low descending buzz
+    playTone(220, 110, 0.35, 'sawtooth', 0.15);
+  }
+
+  // ---------- Render Questions ----------
+  function renderQuiz(){
+    container.innerHTML = '';
+    quizData.forEach((item, qIndex) => {
+      const card = document.createElement('div');
+      card.className = 'question-card';
+      card.dataset.index = qIndex;
+
+      const numberLabel = document.createElement('div');
+      numberLabel.className = 'q-number';
+      numberLabel.textContent = `Question ${qIndex + 1} of ${quizData.length}`;
+      card.appendChild(numberLabel);
+
+      const qText = document.createElement('p');
+      qText.className = 'q-text';
+      qText.textContent = item.q;
+      card.appendChild(qText);
+
+      const optionsWrap = document.createElement('div');
+      optionsWrap.className = 'options';
+
+      const letters = ['A', 'B', 'C', 'D'];
+
+      item.options.forEach((optText, optIndex) => {
+        const opt = document.createElement('div');
+        opt.className = 'option';
+        opt.dataset.optIndex = optIndex;
+
+        const letter = document.createElement('span');
+        letter.className = 'opt-letter';
+        letter.textContent = letters[optIndex];
+
+        const text = document.createElement('span');
+        text.className = 'opt-text';
+        text.textContent = optText;
+
+        opt.appendChild(letter);
+        opt.appendChild(text);
+
+        opt.addEventListener('dblclick', () => handleAnswer(card, item, opt, optIndex, qIndex));
+
+        optionsWrap.appendChild(opt);
+      });
+
+      card.appendChild(optionsWrap);
+
+      const explanation = document.createElement('div');
+      explanation.className = 'explanation';
+      explanation.style.display = 'none';
+      card.appendChild(explanation);
+
+      container.appendChild(card);
+    });
+  }
+
+  // ---------- Handle Answer Selection ----------
+  function handleAnswer(card, item, optEl, optIndex, qIndex){
+    // Prevent re-answering once a question has been locked
+    if(card.classList.contains('locked')) return;
+
+    card.classList.add('locked');
+
+    const allOptions = card.querySelectorAll('.option');
+    const isCorrect = optIndex === item.correct;
+
+    if(isCorrect){
+      optEl.classList.add('correct-answer');
+      score++;
+      playCorrectSound();
+      card.classList.add('answered-correct');
+    } else {
+      optEl.classList.add('wrong-answer');
+      // Also highlight the correct answer in green for reference
+      allOptions[item.correct].classList.add('correct-answer');
+      playIncorrectSound();
+      card.classList.add('answered-incorrect');
+    }
+
+    updateScore();
+    showExplanation(card, item, isCorrect);
+  }
+
+  // ---------- Show Explanation ----------
+  function showExplanation(card, item, isCorrect){
+    const explanation = card.querySelector('.explanation');
+    explanation.style.display = 'block';
+    explanation.className = 'explanation ' + (isCorrect ? 'correct' : 'incorrect');
+
+    const title = document.createElement('p');
+    title.className = 'exp-title';
+    title.textContent = isCorrect ? '✓ Correct!' : '✗ Incorrect.';
+
+    const text = document.createElement('p');
+    text.className = 'exp-text';
+    text.textContent = item.explanation;
+
+    explanation.innerHTML = '';
+    explanation.appendChild(title);
+    explanation.appendChild(text);
+  }
+
+  // ---------- Update Score & Progress ----------
+  function updateScore(){
+    scoreEl.textContent = score;
+    const answered = document.querySelectorAll('.question-card.locked').length;
+    const percent = (answered / quizData.length) * 100;
+    progressFill.style.width = percent + '%';
+  }
+
+  // ---------- Restart Quiz ----------
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    score = 0;
+    updateScore();
+    renderQuiz();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // ---------- Initial Render ----------
+  renderQuiz();
+</script>
+
+</body>
+</html>
